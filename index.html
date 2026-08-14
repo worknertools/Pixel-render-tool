@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>几何重构工具 - 高清透明一致版</title>
+    <style>
+        :root {
+            --primary: #000000;
+            --bg: #f0f0f0;      
+            --panel: #ffffff;   
+            --text: #333333;    
+            --input-bg: #ffffff;
+            --border-color: #eeeeee;
+            --sidebar-width: 350px;
+            --font-main: "Inter", "Segoe UI", "Roboto", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        }
+        body, html {
+            margin: 0; padding: 0; height: 100%; width: 100%;
+            overflow: hidden; 
+            font-family: var(--font-main);
+            background-color: var(--bg); color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { display: flex; height: 100vh; width: 100vw; }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--panel);
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            box-shadow: none; 
+            z-index: 10;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .main-layout {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            background-color: #e5e5e5;
+        }
+        
+        .canvas-wrapper {
+            position: relative;
+            box-shadow: none !important;
+            border: none;
+            line-height: 0;
+            background: #fff;
+            background-image: linear-gradient(45deg, #f9f9f9 25%, transparent 25%, transparent 75%, #f9f9f9 75%, #f9f9f9), 
+                              linear-gradient(45deg, #f9f9f9 25%, transparent 25%, transparent 75%, #f9f9f9 75%, #f9f9f9);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+        
+        canvas { 
+            max-width: 100%; 
+            max-height: 92vh; 
+            display: block;
+            aspect-ratio: 3 / 4;
+            box-shadow: none !important;
+        }
+
+        .control-group { margin-bottom: 18px; }
+        label {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.85em; margin-bottom: 8px; color: #888;
+            font-weight: 500;
+        }
+        label span { color: #333; font-weight: 600; }
+
+        input[type="range"] {
+            width: 100%; height: 4px; background: #f0f0f0;
+            border-radius: 0; accent-color: var(--primary);
+            cursor: pointer; appearance: none;
+        }
+
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        button {
+            padding: 7px 10px; background: #fff; border: 1px solid var(--border-color);
+            color: #666; text-align: center; cursor: pointer; border-radius: 0;
+            font-size: 0.85em; transition: 0.2s; font-family: var(--font-main);
+            font-weight: 500;
+        }
+        button:hover { background: #f9f9f9; border-color: #ccc; }
+        button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        
+        #modeGrid { grid-column: span 2; font-weight: bold; }
+
+        .file-box {
+            position: relative; width: 100%; height: 45px; background: #000; 
+            margin-bottom: 25px; display: flex; align-items: center; 
+            justify-content: center;
+            padding: 0 40px; 
+            box-sizing: border-box; color: #fff; cursor: pointer;
+            margin-top: 5px;
+        }
+        #file-name-text {
+            font-size: 0.85em; font-weight: 600;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            text-align: center;
+        }
+        #remove-file {
+            position: absolute; right: 10px;
+            color: #fff; font-size: 24px; font-weight: 200;
+            cursor: pointer; line-height: 1; opacity: 0.6;
+            display: none; 
+        }
+
+        input[type="file"] { display: none; }
+        
+        .color-pickers { display: flex; gap: 0; }
+        .color-item { flex: 1; }
+        input[type="color"] {
+            width: 100%; height: 30px; border: none; background: none; cursor: pointer; padding: 0; display: block;
+        }
+
+        #multiColorPanel { display: none; margin-top: 10px; border-top: 1px dashed var(--border-color); padding-top: 15px; }
+        .multi-color-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; }
+
+        .download-area {
+            margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;
+            margin-bottom: 30px;
+        }
+        .download-area button { background: var(--primary); color: #fff; font-weight: bold; }
+        
+        #modeRandom { grid-column: span 3; margin-top: 5px; background: #f0f0f0; color: #999; border: none; }
+
+        /* 新增底部文案样式 */
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            font-size: 11px;
+            color: #bbb;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <div class="file-box" id="fileBox">
+            <span id="file-name-text">选择文件</span>
+            <span id="remove-file">&times;</span>
+            <input type="file" id="upload" accept="image/*">
+        </div>
+
+        <div class="btn-group">
+            <button id="modePositive" class="active">整体嵌入</button>
+            <button id="modeOutline">轮廓嵌入</button>
+            <button id="modeOriginal">原色模式</button>
+            <button id="modeMulti">多色模式</button>
+            <button id="modeGrid">四宫格全览 (3:4)</button>
+        </div>
+
+        <div id="standardColorPanel" class="control-group">
+            <label>色彩设置 Color Settings</label>
+            <div class="color-pickers">
+                <div class="color-item"><input type="color" id="colorInk" value="#000000"></div>
+                <div class="color-item"><input type="color" id="colorPaper" value="#ffffff"></div>
+            </div>
+        </div>
+
+        <div id="multiColorPanel" class="control-group">
+            <label>多色谱配置 (参考图配色)</label>
+            <div class="multi-color-grid">
+                <input type="color" class="m-color" value="#4159B8">
+                <input type="color" class="m-color" value="#6D54A1">
+                <input type="color" class="m-color" value="#8E5F46">
+                <input type="color" class="m-color" value="#F58535">
+                <input type="color" class="m-color" value="#8ED5E5">
+                <input type="color" class="m-color" value="#FCD900">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>图形缩放 <span id="v-imgScale">1.0</span></label>
+            <input type="range" id="imgScale" min="0.1" max="3.0" step="0.01" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <label>图形膨胀<span id="v-expansion">0</span></label>
+            <input type="range" id="expansion" min="0" max="20" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>网格密度 <span id="v-threshold">50</span></label>
+            <input type="range" id="threshold" min="5" max="200" value="50">
+        </div>
+
+        <div class="control-group">
+            <label>图形阈值 <span id="v-vein">240</span></label>
+            <input type="range" id="vein" min="10" max="250" value="240">
+        </div>
+
+        <label>导出文件 Export File</label>
+        <div class="download-area">
+            <button onclick="download('jpg')">JPG</button>
+            <button onclick="download('png')">PNG</button>
+            <button onclick="download('svg')">SVG</button>
+            <button id="modeRandom">随机色彩</button>
+        </div>
+
+        <div class="sidebar-footer">
+            © 2026 Design from Type play
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <div class="canvas-wrapper">
+            <canvas id="canvas"></canvas>
+        </div>
+    </div>
+</div>
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { alpha: true }); 
+    const CANVAS_W = 900;
+    const CANVAS_H = 1200;
+
+    let state = {
+        originalImage: null,
+        isPng: false, 
+        hasAlpha: false, 
+        mode: 'positive',
+        showGridLines: true,
+        hueShift: 0,
+        gridThemes: [],
+        isRendering: false // 性能锁
+    };
+
+    function hslToHex(h, s, l) {
+        l /= 100;
+        const a = s * Math.min(l, 1 - l) / 100;
+        const f = n => {
+            const k = (n + h / 30) % 12;
+            const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+            return Math.round(255 * color).toString(16).padStart(2, '0');
+        };
+        return `#${f(0)}${f(8)}${f(4)}`;
+    }
+
+    // 优化的随机色彩算法：高对比度、强烈对撞
+    function generateDistinctThemes() {
+        const themes = [];
+        for(let i=0; i<4; i++) {
+            const h1 = Math.floor(Math.random() * 360);
+            const h2 = (h1 + 150 + Math.random() * 60) % 360; // 寻找对撞色（接近180度）
+            // 确保一个是深色高饱和，一个是浅色/极亮
+            const type = Math.random() > 0.5;
+            themes.push({ 
+                paper: hslToHex(h1, 90, type ? 85 : 20), 
+                ink: hslToHex(h2, 100, type ? 30 : 90) 
+            });
+        }
+        return themes;
+    }
+
+    function shiftPixelColor(r, g, b, degree) {
+        let max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h, s, l = (max + min) / 2;
+        if (max === min) h = s = 0;
+        else {
+            let d = max - min;
+            s = l > 127.5 ? d / (510 - max - min) : d / (max + min);
+            switch (max) {
+                case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                case g: h = (b - r) / d + 2; break;
+                case b: h = (r - g) / d + 4; break;
+            }
+            h /= 6;
+        }
+        h = (h * 360 + degree) % 360;
+        const res = hslToRgbValues(h, s * 100, l / 2.55);
+        return `rgb(${res.r},${res.g},${res.b})`;
+    }
+
+    function hslToRgbValues(h, s, l) {
+        s /= 100; l /= 100;
+        let c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r, g, b;
+        if (h < 60) [r,g,b] = [c,x,0]; else if (h < 120) [r,g,b] = [x,c,0]; else if (h < 180) [r,g,b] = [0,c,x];
+        else if (h < 240) [r,g,b] = [0,x,c]; else if (h < 300) [r,g,b] = [x,0,c]; else [r,g,b] = [c,0,x];
+        return {r: Math.round((r+m)*255), g: Math.round((g+m)*255), b: Math.round((b+m)*255)};
+    }
+
+    function drawSection(targetCtx, mode, x, y, targetW, targetH, params, img, forcedBg, forcedInk, isExportingTransparent = false) {
+        targetCtx.save();
+        targetCtx.beginPath(); targetCtx.rect(x, y, targetW, targetH); targetCtx.clip();
+        
+        const bgColor = forcedBg || params.paperStr;
+        const inkColor = forcedInk || params.inkStr;
+
+        if (isExportingTransparent) { 
+            targetCtx.clearRect(x, y, targetW, targetH); 
+        } else { 
+            targetCtx.fillStyle = bgColor; 
+            targetCtx.fillRect(x, y, targetW, targetH); 
+        }
+
+        if (!img) { targetCtx.restore(); return; }
+
+        const bufferW = CANVAS_W; const bufferH = CANVAS_H;
+        const offscreen = document.createElement('canvas');
+        offscreen.width = bufferW; offscreen.height = bufferH;
+        const oCtx = offscreen.getContext('2d', { willReadFrequently: true });
+        
+        oCtx.clearRect(0, 0, bufferW, bufferH);
+        if (!(state.isPng && state.hasAlpha)) { oCtx.fillStyle = "#ffffff"; oCtx.fillRect(0, 0, bufferW, bufferH); }
+
+        const imgRatio = img.width / img.height, subRatio = bufferW / bufferH;
+        let scale = (imgRatio > subRatio) ? (bufferW / img.width) : (bufferH / img.height);
+        let finalScale = scale * params.imgScale;
+        let drawW = img.width * finalScale, drawH = img.height * finalScale;
+        oCtx.drawImage(img, (bufferW - drawW) / 2, (bufferH - drawH) / 2, drawW, drawH);
+        
+        const imgData = oCtx.getImageData(0, 0, bufferW, bufferH).data;
+        const cellSizeInBuffer = bufferW / params.density;
+        const cellSizeInTarget = targetW / params.density;
+        const rows = Math.ceil(bufferH / cellSizeInBuffer);
+        const cols = Math.ceil(bufferW / cellSizeInBuffer);
+
+        const check = (c, r) => {
+            const cx = Math.floor(c * cellSizeInBuffer + cellSizeInBuffer / 2);
+            const cy = Math.floor(r * cellSizeInBuffer + cellSizeInBuffer / 2);
+            for (let ox = -params.expansion; ox <= params.expansion; ox++) {
+                for (let oy = -params.expansion; oy <= params.expansion; oy++) {
+                    const tx = cx + ox, ty = cy + oy;
+                    if (tx < 0 || tx >= bufferW || ty < 0 || ty >= bufferH) continue;
+                    const idx = (ty * bufferW + tx) * 4;
+                    
+                    if (state.isPng && state.hasAlpha) {
+                        if (imgData[idx + 3] > 10) return true;
+                    } else {
+                        const brightness = (imgData[idx] + imgData[idx+1] + imgData[idx+2]) / 3;
+                        if (brightness < params.threshold) return true;
+                    }
+                }
+            }
+            return false;
+        };
+
+        let charCounter = 0;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (!check(c, r)) continue;
+                if (mode === 'outline' && check(c-1, r) && check(c+1, r) && check(c, r-1) && check(c, r+1)) continue;
+                const targetX = x + c * cellSizeInTarget;
+                const targetY = y + r * cellSizeInTarget;
+                let color;
+                if (mode === 'multi') color = params.multiColors[charCounter % params.multiColors.length];
+                else if (mode === 'original') {
+                    const idx = (Math.floor(r * cellSizeInBuffer + cellSizeInBuffer / 2) * bufferW + Math.floor(c * cellSizeInBuffer + cellSizeInBuffer / 2)) * 4;
+                    color = state.hueShift !== 0 ? shiftPixelColor(imgData[idx], imgData[idx+1], imgData[idx+2], state.hueShift) : `rgb(${imgData[idx]},${imgData[idx+1]},${imgData[idx+2]})`;
+                } else color = inkColor;
+                
+                targetCtx.globalCompositeOperation = 'source-over';
+                targetCtx.fillStyle = color;
+                targetCtx.fillRect(targetX, targetY, Math.ceil(cellSizeInTarget + 0.5), Math.ceil(cellSizeInTarget + 0.5));
+                charCounter++;
+            }
+        }
+        targetCtx.restore();
+    }
+
+    function download(format) {
+        if (!state.originalImage) return;
+        const outW = 3508; const outH = 4677; 
+        const params = getParams();
+        const isPng = format === 'png';
+        if (format === 'svg') { exportSVG(outW, outH, params); return; }
+        const dCanvas = document.createElement('canvas');
+        dCanvas.width = outW; dCanvas.height = outH;
+        const dCtx = dCanvas.getContext('2d', { alpha: true });
+        if (state.mode === 'grid') {
+            const sw = outW / 2, sh = outH / 2;
+            const themes = state.gridThemes.length ? state.gridThemes : Array(4).fill({ink: params.inkStr, paper: params.paperStr});
+            drawSection(dCtx, 'positive', 0, 0, sw, sh, params, state.originalImage, themes[0].paper, themes[0].ink, false);
+            drawSection(dCtx, 'outline', sw, 0, sw, sh, params, state.originalImage, themes[1].paper, themes[1].ink, false);
+            drawSection(dCtx, 'original', 0, sh, sw, sh, params, state.originalImage, themes[2].paper, themes[2].ink, false);
+            drawSection(dCtx, 'multi', sw, sh, sw, sh, params, state.originalImage, themes[3].paper, themes[3].ink, false);
+        } else {
+            drawSection(dCtx, state.mode, 0, 0, outW, outH, params, state.originalImage, null, null, isPng);
+        }
+        const link = document.createElement('a');
+        link.download = `Geometric_Export_${Date.now()}.${format}`;
+        link.href = dCanvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 1.0);
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+
+    function exportSVG(width, height, params) {
+        const bufferW = CANVAS_W; const bufferH = CANVAS_H;
+        const offscreen = document.createElement('canvas');
+        offscreen.width = bufferW; offscreen.height = bufferH;
+        const oCtx = offscreen.getContext('2d', { willReadFrequently: true });
+        oCtx.clearRect(0, 0, bufferW, bufferH);
+        if (!(state.isPng && state.hasAlpha)) { oCtx.fillStyle = "#ffffff"; oCtx.fillRect(0, 0, bufferW, bufferH); }
+        const img = state.originalImage;
+        const imgRatio = img.width / img.height, subRatio = bufferW / bufferH;
+        let scale = (imgRatio > subRatio) ? (bufferW / img.width) : (bufferH / img.height);
+        let finalScale = scale * params.imgScale;
+        let drawW = img.width * finalScale, drawH = img.height * finalScale;
+        oCtx.drawImage(img, (bufferW - drawW) / 2, (bufferH - drawH) / 2, drawW, drawH);
+        const imgData = oCtx.getImageData(0, 0, bufferW, bufferH).data;
+        const cellSizeInBuffer = bufferW / params.density;
+        const cellSizeInTarget = width / params.density;
+        const rows = Math.ceil(bufferH / cellSizeInBuffer);
+        const cols = Math.ceil(bufferW / cellSizeInBuffer);
+        const check = (c, r) => {
+            const cx = Math.floor(c * cellSizeInBuffer + cellSizeInBuffer / 2);
+            const cy = Math.floor(r * cellSizeInBuffer + cellSizeInBuffer / 2);
+            for (let ox = -params.expansion; ox <= params.expansion; ox++) {
+                for (let oy = -params.expansion; oy <= params.expansion; oy++) {
+                    const tx = cx + ox, ty = cy + oy;
+                    if (tx < 0 || tx >= bufferW || ty < 0 || ty >= bufferH) continue;
+                    const idx = (ty * bufferW + tx) * 4;
+                    if (state.isPng && state.hasAlpha) {
+                        if (imgData[idx + 3] > 10) return true;
+                    } else {
+                        const br = (imgData[idx] + imgData[idx+1] + imgData[idx+2]) / 3;
+                        if (br < params.threshold) return true;
+                    }
+                }
+            }
+            return false;
+        };
+        const pathDataMap = new Map(); let charCounter = 0;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (!check(c, r)) continue;
+                if (state.mode === 'outline' && check(c-1, r) && check(c+1, r) && check(c, r-1) && check(c, r+1)) continue;
+                let color;
+                if (state.mode === 'multi') { color = params.multiColors[charCounter % params.multiColors.length]; } 
+                else if (state.mode === 'original') {
+                    const idx = (Math.floor(r * cellSizeInBuffer + cellSizeInBuffer / 2) * bufferW + Math.floor(c * cellSizeInBuffer + cellSizeInBuffer / 2)) * 4;
+                    color = state.hueShift !== 0 ? shiftPixelColor(imgData[idx], imgData[idx+1], imgData[idx+2], state.hueShift) : `rgb(${imgData[idx]},${imgData[idx+1]},${imgData[idx+2]})`;
+                } else { color = params.inkStr; }
+                const curX = (c * cellSizeInTarget).toFixed(2); const curY = (r * cellSizeInTarget).toFixed(2);
+                const size = (cellSizeInTarget + 0.3).toFixed(2);
+                const pathSeg = `M${curX} ${curY}h${size}v${size}h-${size}z`;
+                pathDataMap.set(color, (pathDataMap.get(color) || "") + pathSeg);
+                charCounter++;
+            }
+        }
+        let svgContent = ""; pathDataMap.forEach((d, color) => { svgContent += `<path d="${d}" fill="${color}" shape-rendering="crispEdges"/>`; });
+        const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svgContent}</svg>`;
+        const blob = new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a'); link.href = url; link.download = `Geometric_Export_${Date.now()}.svg`;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
+    }
+
+    // 渲染函数：通过requestAnimationFrame实现平滑视觉
+    function render() {
+        if (state.isRendering) return;
+        state.isRendering = true;
+        
+        requestAnimationFrame(() => {
+            canvas.width = CANVAS_W; canvas.height = CANVAS_H;
+            const params = getParams();
+            if (state.mode === 'grid') {
+                const sw = CANVAS_W / 2, sh = CANVAS_H / 2;
+                const themes = state.gridThemes.length ? state.gridThemes : Array(4).fill({ink: params.inkStr, paper: params.paperStr});
+                drawSection(ctx, 'positive', 0, 0, sw, sh, params, state.originalImage, themes[0].paper, themes[0].ink);
+                drawSection(ctx, 'outline', sw, 0, sw, sh, params, state.originalImage, themes[1].paper, themes[1].ink);
+                drawSection(ctx, 'original', 0, sh, sw, sh, params, state.originalImage, themes[2].paper, themes[2].ink);
+                drawSection(ctx, 'multi', sw, sh, sw, sh, params, state.originalImage, themes[3].paper, themes[3].ink);
+                if (state.showGridLines) {
+                    ctx.strokeStyle = "rgba(0,0,0,0.1)"; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(sw, 0); ctx.lineTo(sw, CANVAS_H); ctx.moveTo(0, sh); ctx.lineTo(CANVAS_W, sh); ctx.stroke();
+                }
+            } else { drawSection(ctx, state.mode, 0, 0, CANVAS_W, CANVAS_H, params, state.originalImage, null, null); }
+            state.isRendering = false;
+        });
+    }
+
+    function getParams() {
+        return {
+            imgScale: parseFloat(document.getElementById('imgScale').value),
+            density: parseInt(document.getElementById('threshold').value),
+            threshold: parseInt(document.getElementById('vein').value),
+            expansion: parseInt(document.getElementById('expansion').value),
+            inkStr: document.getElementById('colorInk').value,
+            paperStr: document.getElementById('colorPaper').value,
+            multiColors: Array.from(document.querySelectorAll('.m-color')).map(el => el.value)
+        };
+    }
+
+    const uploadInput = document.getElementById('upload');
+    const fileNameText = document.getElementById('file-name-text');
+    const removeBtn = document.getElementById('remove-file');
+    document.getElementById('fileBox').onclick = (e) => { if(e.target !== removeBtn) uploadInput.click(); };
+    uploadInput.onchange = (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        state.isPng = file.type === 'image/png';
+        fileNameText.innerText = file.name;
+        removeBtn.style.display = 'inline'; 
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => { 
+                state.originalImage = img;
+                if(state.isPng) {
+                    const tempC = document.createElement('canvas');
+                    tempC.width = Math.min(img.width, 400); tempC.height = Math.min(img.height, 400);
+                    const tempCtx = tempC.getContext('2d');
+                    tempCtx.drawImage(img, 0, 0, tempC.width, tempC.height);
+                    const data = tempCtx.getImageData(0, 0, tempC.width, tempC.height).data;
+                    state.hasAlpha = false;
+                    for(let i=3; i<data.length; i+=4) { if(data[i] < 250) { state.hasAlpha = true; break; } }
+                } else { state.hasAlpha = false; }
+                render(); 
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+    removeBtn.onclick = (e) => {
+        e.stopPropagation(); state.originalImage = null; state.isPng = false; state.hasAlpha = false;
+        uploadInput.value = ''; fileNameText.innerText = '选择文件';
+        removeBtn.style.display = 'none'; render();
+    };
+    const modeBtns = ['modePositive', 'modeOutline', 'modeOriginal', 'modeMulti', 'modeGrid'];
+    modeBtns.forEach(id => {
+        document.getElementById(id).onclick = function() {
+            if (id === 'modeGrid' && this.classList.contains('active')) { document.getElementById('modePositive').click(); return; }
+            modeBtns.forEach(b => document.getElementById(b).classList.remove('active'));
+            this.classList.add('active');
+            state.mode = id.replace('mode', '').toLowerCase();
+            state.showGridLines = true;
+            document.getElementById('multiColorPanel').style.display = (state.mode === 'multi') ? 'block' : 'none';
+            if (id !== 'modeGrid') state.hueShift = 0;
+            render();
+        };
+    });
+    
+    // 增强随机色彩功能
+    document.getElementById('modeRandom').onclick = function() {
+        state.gridThemes = generateDistinctThemes();
+        const main = state.gridThemes[0];
+        document.getElementById('colorInk').value = main.ink;
+        document.getElementById('colorPaper').value = main.paper;
+        
+        // 丰富多色模式的色彩（全色谱随机高饱和）
+        document.querySelectorAll('.m-color').forEach(el => {
+            el.value = hslToHex(Math.random()*360, 85 + Math.random()*15, 45 + Math.random()*15);
+        });
+        
+        state.showGridLines = false;
+        state.hueShift = Math.floor(Math.random() * 360);
+        render();
+    };
+
+    // 为所有输入绑定渲染逻辑（已包含平滑渲染锁）
+    document.querySelectorAll('input[type="range"], input[type="color"]').forEach(el => {
+        el.oninput = () => { 
+            if(document.getElementById('v-'+el.id)) document.getElementById('v-'+el.id).innerText = el.value; 
+            render(); 
+        };
+    });
+    
+    render();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
